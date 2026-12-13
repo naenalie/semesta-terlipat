@@ -26,6 +26,7 @@
   --line: 2px solid var(--c-ink);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { background: var(--c-paper); color: var(--c-ink); font: 16px/1.5 var(--font); }
 body { margin: 0 auto; max-width: 1360px; padding: 20px 20px 90px; }
 h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1; margin: 6px 0 6px; letter-spacing: -0.5px; }
