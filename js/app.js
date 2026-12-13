@@ -203,8 +203,10 @@ for (const b of document.querySelectorAll('[data-speed]')) {
 }
 $('reveal').onchange = updateText;
 const live = () => {
+  if (sim) {
   sim.opt.beams = +$('beams').value; sim.opt.lidarNoise = +$('noise').value;
   sim.robot.slip = +$('slip').value; sim.robot.gyroBias = +$('gyro').value;
+  }
   $('v-beams').textContent = $('beams').value;
   $('v-noise').textContent = (+$('noise').value * 100).toFixed(1) + '%';
   $('v-slip').textContent = (+$('slip').value * 100).toFixed(0) + '%';
@@ -256,5 +258,5 @@ sc.addEventListener('pointerup', () => { drag = null; });
 
 window.addEventListener('resize', () => { col = readColors(); });
 
-pickShape(); live(); build(); updateStats();
+pickShape(); build(); live(); updateStats();
 requestAnimationFrame(frame);
