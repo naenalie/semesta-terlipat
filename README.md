@@ -164,7 +164,23 @@ That is why the page marks guesses as "sejauh ini" ("so far") until exploration 
 
 ### 5.2 Ablations
 
-Ablation runs (without the folded view map, and without SLAM) are being added.
+The same 40 folded worlds (cylinder, torus, Möbius, Klein; seeds 10 to 19, 300 s) were run again with one part switched off.
+
+| Setting | Correct final answer | Final answer that names a wrong surface | Ended with no answer | Median position error (cells): cylinder / torus / Möbius / Klein |
+|---|---|---|---|---|
+| Full system | 39 / 40 | 0 | 1 | 0.9 / 1.85 / 1.2 / 6.9 |
+| No folded view map (gluings found, but not used to fill the map for SLAM and planning) | 36 / 40 | 1 (a Klein bottle called a torus) | 2 | 1.55 / 3.15 / 2.05 / 5.15 |
+| No SLAM (wheel odometry and gyro only) | 37 / 40 | 2 (a torus called a Klein bottle, a Möbius strip called a cylinder) | 1 | 3.0 / 8.15 / 2.65 / 6.5 |
+
+The remaining miss in "no folded view map" was a cylinder that ended as "plane", which is a less folded answer rather than a wrong one.
+
+What this shows:
+
+- **Without SLAM the robot names the wrong surface more often.** Drift bends the map, so a straight copy can look flipped, or the other way round.
+- **Using the gluings it has found makes the map more accurate.** Folding the seen cells into the unseen ones gives the particle filter more walls to match, so position error drops on three of the four shapes.
+- **Ten worlds per shape is a small sample.** The differences (39 vs 36 vs 37) point the same way but are not statistically strong. The Klein bottle is the hardest case in every setting: its position error stays high because the robot keeps crossing flipped seams.
+
+Reproduce with `node tools/evaluate.mjs silinder,torus,mobius,klein 10,11,12,13,14,15,16,17,18,19 300 '{"useGluing":false}'` and the same command with `'{"slam":false}'`.
 
 ### 5.3 Tests
 
