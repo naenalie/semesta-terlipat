@@ -120,8 +120,8 @@ function updateText() {
     const c = e.c, li = document.createElement('li');
     const pct = Math.round((c.exact ?? c.match) * 100);
     li.textContent = c.kind === 'geser'
-      ? `Salinan lurus, geser (${c.dx}, ${c.dy}) sel: ${pct}% dinding cocok, dari ${c.overlap} sel yang tumpang tindih.`
-      : `Salinan terbalik, geser ${c.dx ?? c.dy} sel lalu dicerminkan: ${pct}% dinding cocok, dari ${c.overlap} sel.`;
+      ? `Salinan lurus, geser (${c.dx}, ${c.dy}) sel: ${pct}% dinding cocok, dari ${Math.round(c.overlap)} sel yang tumpang tindih.`
+      : `Salinan terbalik, geser ${c.dx ?? c.dy} sel lalu dicerminkan: ${pct}% dinding cocok, dari ${Math.round(c.overlap)} sel.`;
     li.dataset.kind = c.kind;
     ev.append(li);
   }
