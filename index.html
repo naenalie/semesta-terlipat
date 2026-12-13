@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semesta Terlipat: robot yang menebak bentuk dunianya</title>
+<meta name="description" content="Robot lidar menjelajah dunia yang lantainya diam-diam tersambung ke dirinya sendiri, lalu menebak apakah dunianya bidang, silinder, torus, pita Möbius, atau botol Klein.">
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<header class="top">
+  <h1>Semesta Terlipat</h1>
+  <p class="lead">Robot yang menebak bentuk dunianya sendiri hanya dari lidar dan putaran rodanya.</p>
+</header>
+
+<section class="controls" aria-label="Kendali">
+  <label class="field">Bentuk dunia
+    <select id="shape">
+      <option value="rahasia" selected>Rahasia (acak)</option>
+      <option value="bidang">Bidang datar</option>
+      <option value="silinder">Silinder</option>
+      <option value="torus">Torus</option>
+      <option value="mobius">Pita Möbius</option>
+      <option value="klein">Botol Klein</option>
+    </select>
+  </label>
+  <div class="buttons">
+    <button id="run" class="main">Mulai</button>
+    <button id="reset">Ulang</button>
+    <button id="fresh">Dunia baru</button>
+  </div>
+  <div class="speed" role="group" aria-label="Kecepatan">
+    <span>Kecepatan</span>
+    <button data-speed="1" aria-pressed="true">1×</button>
+    <button data-speed="4" aria-pressed="false">4×</button>
+    <button data-speed="16" aria-pressed="false">16×</button>
+  </div>
+  <label class="check"><input type="checkbox" id="reveal"> Tampilkan jawaban asli</label>
+</section>
+
+<main class="panels">
+  <section class="panel">
+    <h2>Dunia sebenarnya <small>satu ubin</small></h2>
+    <canvas id="tile" class="sq" aria-label="Ubin dunia sebenarnya"></canvas>
+    <p class="note" id="tilehint">Sebelum mulai, klik atau seret di ubin untuk menambah atau menghapus dinding.</p>
+    <p class="note">Robot tidak pernah melihat gambar ini. Ia hanya tahu jarak dari lidar (titik merah) dan putaran rodanya.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Peta robot <small>dibentangkan</small></h2>
+    <canvas id="map" class="sq" aria-label="Peta buatan robot"></canvas>
+    <ul class="legend">
+      <li><i class="sw sw-wall"></i>dinding terlihat</li>
+      <li><i class="sw sw-implied"></i>disimpulkan dari lipatan</li>
+      <li><i class="sw sw-est"></i>posisi menurut robot</li>
+      <li><i class="sw sw-glue"></i>salinan lurus</li>
+      <li><i class="sw sw-mirror"></i>salinan terbalik</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2>Bentuk yang disimpulkan</h2>
+    <div class="surfwrap">
+      <canvas id="surf" class="sq" aria-label="Permukaan tiga dimensi hasil tebakan"></canvas>
+      <p id="surf-empty" class="empty">Belum ada tebakan.</p>
+    </div>
+    <p class="note">Seret untuk memutar.</p>
+    <div class="answer">
+      <p class="guess-line">Tebakan robot: <strong id="guess">Belum tahu</strong> <span id="guess-conf" class="tag"></span></p>
+      <p id="guess-why" class="why"></p>
+      <p class="truth-line">Jawaban asli: <span id="truth">rahasia</span> <span id="truth-ok" class="tag" hidden></span></p>
+    </div>
+  </section>
+</main>
+
+<section class="lower">
+  <div class="block">
+    <h2>Bukti yang ditemukan</h2>
+    <ul id="evidence" class="evidence"></ul>
+  </div>
+  <div class="block">
+    <h2>Telemetri</h2>
+    <dl class="stats">
+      <div><dt>Waktu</dt><dd id="s-time">0</dd></div>
+      <div><dt>Jarak tempuh</dt><dd id="s-dist">0</dd></div>
+      <div><dt>Status</dt><dd id="s-status">siap</dd></div>
+      <div><dt>Galat posisi SLAM</dt><dd id="s-err">0</dd></div>
+      <div><dt>Partikel efektif</dt><dd id="s-neff">-</dd></div>
+      <div><dt>Sebaran partikel</dt><dd id="s-spread">-</dd></div>
+      <div><dt>Peta terjelajah</dt><dd id="s-explored">0%</dd></div>
+    </dl>
+    <canvas id="chart" class="chart" aria-label="Grafik galat posisi"></canvas>
+    <p class="note"><i class="sw sw-slam"></i>galat dengan SLAM &nbsp; <i class="sw sw-odom"></i>galat kalau hanya pakai roda</p>
+  </div>
+  <div class="block">
+    <h2>Sensor dan gangguan</h2>
+    <label class="slider">Sinar lidar <output id="v-beams"></output><input id="beams" type="range" min="30" max="180" step="10" value="90"></label>
+    <label class="slider">Derau lidar <output id="v-noise"></output><input id="noise" type="range" min="0" max="0.05" step="0.005" value="0.01"></label>
+    <label class="slider">Selip roda <output id="v-slip"></output><input id="slip" type="range" min="0" max="0.15" step="0.01" value="0.05"></label>
+    <label class="slider">Drift giroskop <output id="v-gyro"></output><input id="gyro" type="range" min="0" max="0.002" step="0.0001" value="0.0003"></label>
+    <label class="check"><input type="checkbox" id="slam" checked> SLAM (filter partikel)</label>
+    <label class="check"><input type="checkbox" id="fold" checked> Pakai lipatan yang ditemukan untuk navigasi</label>
+  </div>
+</section>
+
+<section class="explain">
+  <h2>Apa yang sedang terjadi</h2>
+  <p>Lantai dunia ini hanya satu ubin persegi, tetapi tepinya disambung. Kalau sisi kiri dan kanan disambung lurus, dunianya silinder. Kalau ditambah atas dan bawah, jadi torus. Kalau kiri dan kanan disambung sambil dibalik, jadi pita Möbius, dan kalau ditambah atas dan bawah, jadi botol Klein. Robot tidak diberi tahu semua ini. Ia merasa sedang berjalan di lantai datar tanpa ujung.</p>
+  <p>Sambil menjelajah, robot membuat peta dengan SLAM: lidar dan filter partikel menjaga posisinya tetap benar walau roda selip dan giroskop melantur. Lalu robot mencari bagian peta yang sama persis dengan bagian lain. Kalau sebuah pola muncul lagi setelah digeser, itu tanda tepinya tersambung lurus. Kalau muncul lagi setelah digeser dan dicerminkan, itu tanda sambungannya terbalik. Dari kumpulan sambungan itu, robot menamai permukaannya dan menggambarnya dalam 3D.</p>
+  <p>Satu hal yang memang mustahil: robot di torus tidak bisa membedakannya dari bidang tak hingga yang polanya berulang sempurna. Robot memilih jawaban yang paling sederhana, yaitu dunia yang terlipat.</p>
+</section>
+
+<a class="watermark" href="https://github.com/naenalie" aria-label="naenalie di GitHub">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+  <g stroke="#2b2b33" stroke-width="2.5" stroke-linejoin="round">
+    <circle class="k-ear" cx="13" cy="22" r="11" fill="#a9adb8"/>
+    <circle class="k-ear" cx="51" cy="22" r="11" fill="#a9adb8"/>
+    <circle class="k-ear-in" cx="14" cy="23" r="5.5" fill="#f4b3bf" stroke="none"/>
+    <circle class="k-ear-in" cx="50" cy="23" r="5.5" fill="#f4b3bf" stroke="none"/>
+    <ellipse class="k-head" cx="32" cy="36" rx="20" ry="18" fill="#c4c7d0"/>
+  </g>
+  <ellipse class="k-nose" cx="32" cy="38" rx="6" ry="7.5" fill="#2b2b33"/>
+  <ellipse cx="30" cy="35" rx="1.6" ry="2.2" fill="#ffffff" opacity=".7"/>
+  <circle class="k-eye" cx="22.5" cy="33" r="2.4" fill="#2b2b33"/>
+  <circle class="k-eye" cx="41.5" cy="33" r="2.4" fill="#2b2b33"/>
+  <ellipse class="k-cheek" cx="19" cy="41" rx="3.4" ry="2.2" fill="#f28a9e" opacity=".75"/>
+  <ellipse class="k-cheek" cx="45" cy="41" rx="3.4" ry="2.2" fill="#f28a9e" opacity=".75"/>
+  <path d="M29 47.5q3 2.4 6 0" fill="none" stroke="#2b2b33" stroke-width="2" stroke-linecap="round"/>
+</svg>
+  <span>naenalie</span>
+</a>
+
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
